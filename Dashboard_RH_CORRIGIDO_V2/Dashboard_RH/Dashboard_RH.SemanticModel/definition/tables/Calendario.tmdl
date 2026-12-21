@@ -1,0 +1,106 @@
+table Calendario
+	lineageTag: 2ca5180e-36ab-4cb8-b8f3-e82426e12aeb
+	dataCategory: Time
+
+	column Data
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		lineageTag: fd9bf783-4ab5-4aa9-b63c-ac36216df413
+		summarizeBy: none
+		sourceColumn: Data
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Ano
+		dataType: int64
+		formatString: 0
+		lineageTag: cd2e6dc1-294d-4ddf-bde1-7f74ed054c68
+		summarizeBy: none
+		sourceColumn: Ano
+
+	column Semestre
+		dataType: string
+		lineageTag: 7f8b7db3-f147-40a4-bc5b-710f5c4f0226
+		summarizeBy: none
+		sourceColumn: Semestre
+
+	column Trimestre
+		dataType: string
+		lineageTag: f3bbde83-78d3-42d3-b030-a25a28f41bf9
+		summarizeBy: none
+		sourceColumn: Trimestre
+		sortByColumn: 'Número do Trimestre'
+
+	column 'Número do Trimestre'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: adde0157-190b-466d-8f43-6fe6a22362fc
+		summarizeBy: none
+		sourceColumn: Número do Trimestre
+
+	column 'Número do Mês'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 88ece371-0161-4527-bc13-43e620625a6d
+		summarizeBy: none
+		sourceColumn: Número do Mês
+
+	column 'Nome do Mês'
+		dataType: string
+		lineageTag: 06e73197-e9d5-4c8c-bf1b-ed7bf0d2ebb4
+		summarizeBy: none
+		sourceColumn: Nome do Mês
+		sortByColumn: 'Número do Mês'
+
+	column 'Mês e Ano'
+		dataType: string
+		lineageTag: 8dfd73f2-60c4-43fc-a4e8-e61be4852de8
+		summarizeBy: none
+		sourceColumn: Mês e Ano
+		sortByColumn: 'Ano e Mês'
+
+	column 'Ano e Mês'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c591ece8-d83c-487c-9886-6eacda469279
+		summarizeBy: none
+		sourceColumn: Ano e Mês
+
+	column 'Início do Mês'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: e4e6da2d-0a67-463c-a7a0-73f04a16e545
+		summarizeBy: none
+		sourceColumn: Início do Mês
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Calendario = m
+		mode: import
+		source =
+				let
+				    Fonte = Excel.Workbook(File.Contents(CaminhoArquivo), true, true),
+				    Aba = Fonte{[Item="Folha",Kind="Sheet"]}[Data],
+				    Meses = Table.TransformColumnTypes(Table.SelectColumns(Aba, {"Mês"}), {{"Mês", type date}})[Mês],
+				    Inicio = Date.StartOfMonth(List.Min(Meses)),
+				    Fim = Date.EndOfMonth(List.Max(Meses)),
+				    Datas = List.Dates(Inicio, Duration.Days(Fim - Inicio) + 1, #duration(1, 0, 0, 0)),
+				    Base = Table.TransformColumnTypes(Table.FromList(Datas, Splitter.SplitByNothing(), {"Data"}), {{"Data", type date}}),
+				    NomesMes = {"jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"},
+				    Ano = Table.AddColumn(Base, "Ano", each Date.Year([Data]), Int64.Type),
+				    Semestre = Table.AddColumn(Ano, "Semestre", each if Date.Month([Data]) <= 6 then "S1" else "S2", type text),
+				    NumTri = Table.AddColumn(Semestre, "Número do Trimestre", each Date.QuarterOfYear([Data]), Int64.Type),
+				    Tri = Table.AddColumn(NumTri, "Trimestre", each "T" & Text.From([Número do Trimestre]), type text),
+				    NumMes = Table.AddColumn(Tri, "Número do Mês", each Date.Month([Data]), Int64.Type),
+				    NomeMes = Table.AddColumn(NumMes, "Nome do Mês", each NomesMes{[Número do Mês] - 1}, type text),
+				    AnoMes = Table.AddColumn(NomeMes, "Ano e Mês", each [Ano] * 100 + [Número do Mês], Int64.Type),
+				    MesAno = Table.AddColumn(AnoMes, "Mês e Ano", each [Nome do Mês] & "/" & Text.End(Text.From([Ano]), 2), type text),
+				    InicioMes = Table.AddColumn(MesAno, "Início do Mês", each Date.StartOfMonth([Data]), type date),
+				    Ordem = Table.SelectColumns(InicioMes, {"Data","Ano","Semestre","Trimestre","Número do Trimestre","Número do Mês","Nome do Mês","Mês e Ano","Ano e Mês","Início do Mês"})
+				in
+				    Ordem
+

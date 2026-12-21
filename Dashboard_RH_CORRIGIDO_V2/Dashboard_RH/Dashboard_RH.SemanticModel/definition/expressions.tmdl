@@ -1,0 +1,5 @@
+expression CaminhoArquivo = "C:\Dashboard_RH\dados\BaseRH.xlsx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 57d256df-ec00-42ec-9ce4-abd22d27c90a
+
+	annotation PBI_ResultType = Text
+

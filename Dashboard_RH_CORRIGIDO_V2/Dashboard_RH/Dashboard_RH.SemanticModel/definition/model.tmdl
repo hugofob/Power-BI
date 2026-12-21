@@ -1,0 +1,25 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: pt-BR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["CaminhoArquivo","Folha","Funcionarios","Areas","Calendario","Medidas"]
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table Folha
+ref table Funcionarios
+ref table Areas
+ref table Calendario
+ref table Medidas
+ref table DateTableTemplate_23e3b44c-acbc-41c7-b7b8-0fa3f126e6c1
+ref table LocalDateTable_900f2e63-4be8-4fb2-83b5-9a05623c0d9a
+ref table LocalDateTable_ba207b50-f74c-479f-b5fc-340d9e0c6d6b
+ref table LocalDateTable_c6088895-936e-4d56-8bae-8464c709c6dc
+ref table LocalDateTable_19e88134-1a4e-4294-9e11-6c17a4fdb8f9
+

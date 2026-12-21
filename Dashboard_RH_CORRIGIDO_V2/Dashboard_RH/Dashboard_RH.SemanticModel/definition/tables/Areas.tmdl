@@ -1,0 +1,39 @@
+table Areas
+	lineageTag: 30d935ce-602b-44fd-81a8-aca305abf182
+
+	column Área
+		dataType: string
+		lineageTag: 6f8fd974-833e-490c-aad3-36cb54b1dfec
+		summarizeBy: none
+		sourceColumn: Área
+
+	column Diretoria
+		dataType: string
+		lineageTag: 9f20fb21-5f9f-4aa5-98b3-b1ca2728a71d
+		summarizeBy: none
+		sourceColumn: Diretoria
+
+	column 'Meta de Turnover'
+		dataType: double
+		formatString: 0%
+		lineageTag: a284bd09-20e5-40b7-b95c-7f51d5d3b40b
+		summarizeBy: none
+		sourceColumn: Meta de Turnover
+
+	column 'Orçamento Mensal de Hora Extra'
+		dataType: int64
+		formatString: \R\$\ #,0
+		lineageTag: db04efc2-f474-457e-a08f-a236db41a20c
+		summarizeBy: none
+		sourceColumn: Orçamento Mensal de Hora Extra
+
+	partition Areas = m
+		mode: import
+		source =
+				let
+				    Fonte = Excel.Workbook(File.Contents(CaminhoArquivo), true, true),
+				    Aba = Fonte{[Item="Areas",Kind="Sheet"]}[Data],
+				    Tipos = Table.TransformColumnTypes(Aba, {{"Área", type text}, {"Diretoria", type text}, {"Meta de Turnover", type number}, {"Orçamento Mensal de Hora Extra", Int64.Type}})
+				in
+				    Tipos
+

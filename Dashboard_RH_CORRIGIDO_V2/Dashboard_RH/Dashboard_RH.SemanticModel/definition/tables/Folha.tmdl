@@ -1,0 +1,68 @@
+table Folha
+	lineageTag: 1bf86c1d-9e68-4d6f-8270-a6177e4b0735
+
+	column 'ID Funcionário'
+		dataType: int64
+		formatString: 0
+		lineageTag: 4fc4d96a-6032-4273-afed-8672a11f29a0
+		summarizeBy: none
+		sourceColumn: ID Funcionário
+
+	column Mês
+		dataType: dateTime
+		formatString: mm/yyyy
+		lineageTag: d808900d-89ab-409b-8dae-12b2622ecb69
+		summarizeBy: none
+		sourceColumn: Mês
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Área
+		dataType: string
+		lineageTag: 3cf36d05-e8a5-477c-82bf-16d297a66b4d
+		summarizeBy: none
+		sourceColumn: Área
+
+	column Cargo
+		dataType: string
+		lineageTag: dab0bda6-6ec7-4557-b958-1805b57985a1
+		summarizeBy: none
+		sourceColumn: Cargo
+
+	column 'Salário Base'
+		dataType: int64
+		formatString: \R\$\ #,0
+		lineageTag: a7d1d265-aa82-4549-8446-960649b2c078
+		summarizeBy: sum
+		sourceColumn: Salário Base
+
+	column 'Horas Extras'
+		dataType: int64
+		formatString: 0
+		lineageTag: 9254f081-d68a-4e12-90be-78a54988d587
+		summarizeBy: sum
+		sourceColumn: Horas Extras
+
+	column Faltas
+		dataType: int64
+		formatString: 0
+		lineageTag: 62deb0b1-a6d4-429f-b2d1-c7286c00747a
+		summarizeBy: sum
+		sourceColumn: Faltas
+
+	column 'Desligamento no Mês'
+		dataType: string
+		lineageTag: 4894b8a5-b106-4c9d-9d85-8ad700ee9528
+		summarizeBy: none
+		sourceColumn: Desligamento no Mês
+
+	partition Folha = m
+		mode: import
+		source =
+				let
+				    Fonte = Excel.Workbook(File.Contents(CaminhoArquivo), true, true),
+				    Aba = Fonte{[Item="Folha",Kind="Sheet"]}[Data],
+				    Tipos = Table.TransformColumnTypes(Aba, {{"ID Funcionário", Int64.Type}, {"Mês", type date}, {"Área", type text}, {"Cargo", type text}, {"Salário Base", Int64.Type}, {"Horas Extras", Int64.Type}, {"Faltas", Int64.Type}, {"Desligamento no Mês", type text}})
+				in
+				    Tipos
+

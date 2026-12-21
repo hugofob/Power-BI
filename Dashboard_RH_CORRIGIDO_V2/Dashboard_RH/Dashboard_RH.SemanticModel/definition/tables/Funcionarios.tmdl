@@ -1,0 +1,139 @@
+table Funcionarios
+	lineageTag: d84844e3-6966-4480-be77-4ab735181c80
+
+	column 'ID Funcionário'
+		dataType: int64
+		formatString: 0
+		lineageTag: f71f974a-f557-4c81-89e5-78f4944d1321
+		summarizeBy: none
+		sourceColumn: ID Funcionário
+
+	column Nome
+		dataType: string
+		lineageTag: 19a46d52-c953-4644-80bd-8487df743af1
+		summarizeBy: none
+		sourceColumn: Nome
+
+	column Gênero
+		dataType: string
+		lineageTag: 78297bb9-b743-47c8-ba12-e08b7acc988f
+		summarizeBy: none
+		sourceColumn: Gênero
+
+	column 'Data de Nascimento'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 357f76a4-a19c-4b2c-ac3a-5a44dbc3c37a
+		summarizeBy: none
+		sourceColumn: Data de Nascimento
+
+		variation Variação
+			isDefault
+			relationship: 1c39dd3c-6396-4e6e-a106-bc32ca518993
+			defaultHierarchy: LocalDateTable_900f2e63-4be8-4fb2-83b5-9a05623c0d9a.'Hierarquia de datas'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Escolaridade
+		dataType: string
+		lineageTag: 89e03232-bd97-42db-bafc-3b4399272a6e
+		summarizeBy: none
+		sourceColumn: Escolaridade
+
+	column Cidade
+		dataType: string
+		lineageTag: 192dc071-a7e8-47ad-994f-936d4063aec0
+		summarizeBy: none
+		sourceColumn: Cidade
+
+	/// Cargo atual (ou o último, para quem saiu). Para análises mês a mês, use o cargo da Folha.
+	column Cargo
+		dataType: string
+		lineageTag: 71154266-793b-4725-b3dd-fa46a805cbe1
+		summarizeBy: none
+		sourceColumn: Cargo
+
+	/// Salário atual (ou o último, para quem saiu). Para análises mês a mês, use o Salário Base da Folha.
+	column Salário
+		dataType: int64
+		formatString: \R\$\ #,0
+		lineageTag: f3f6fb81-7ec1-45d1-9134-54831b0ef0c4
+		summarizeBy: sum
+		sourceColumn: Salário
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Nota de Desempenho'
+		dataType: double
+		formatString: 0.0
+		lineageTag: f0c803ac-14e5-4dd8-9757-8bcdbc305a39
+		summarizeBy: sum
+		sourceColumn: Nota de Desempenho
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Data da Última Promoção'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: b709b599-b890-4bd1-9a98-3bb7e71ceeb2
+		summarizeBy: none
+		sourceColumn: Data da Última Promoção
+
+		variation Variação
+			isDefault
+			relationship: f6fe94dd-e1d4-4c53-89f7-fb3916262206
+			defaultHierarchy: LocalDateTable_ba207b50-f74c-479f-b5fc-340d9e0c6d6b.'Hierarquia de datas'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Data de Admissão'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 6ccd8e7d-fb6c-45bf-9d45-39f328b4ac72
+		summarizeBy: none
+		sourceColumn: Data de Admissão
+
+		variation Variação
+			isDefault
+			relationship: 17ce4246-6c9e-4501-857b-738ead10ef12
+			defaultHierarchy: LocalDateTable_c6088895-936e-4d56-8bae-8464c709c6dc.'Hierarquia de datas'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Vazia para quem ainda trabalha na empresa.
+	column 'Data de Desligamento'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: e571d8dc-619e-4d37-a093-933de0ba0003
+		summarizeBy: none
+		sourceColumn: Data de Desligamento
+
+		variation Variação
+			isDefault
+			relationship: b71721ca-0929-4779-ac69-34cf5d37aba7
+			defaultHierarchy: LocalDateTable_19e88134-1a4e-4294-9e11-6c17a4fdb8f9.'Hierarquia de datas'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Tipo de Desligamento'
+		dataType: string
+		lineageTag: 23130b76-a761-48ed-861c-80f2ac1c288c
+		summarizeBy: none
+		sourceColumn: Tipo de Desligamento
+
+	column 'Motivo do Desligamento'
+		dataType: string
+		lineageTag: d215f4f7-f288-48c3-a0b9-a3ae41550912
+		summarizeBy: none
+		sourceColumn: Motivo do Desligamento
+
+	partition Funcionarios = m
+		mode: import
+		source =
+				let
+				    Fonte = Excel.Workbook(File.Contents(CaminhoArquivo), true, true),
+				    Aba = Fonte{[Item="Funcionarios",Kind="Sheet"]}[Data],
+				    Tipos = Table.TransformColumnTypes(Aba, {{"ID Funcionário", Int64.Type}, {"Nome", type text}, {"Gênero", type text}, {"Data de Nascimento", type date}, {"Escolaridade", type text}, {"Cidade", type text}, {"Cargo", type text}, {"Salário", Int64.Type}, {"Nota de Desempenho", type number}, {"Data da Última Promoção", type date}, {"Data de Admissão", type date}, {"Data de Desligamento", type date}, {"Tipo de Desligamento", type text}, {"Motivo do Desligamento", type text}})
+				in
+				    Tipos
+

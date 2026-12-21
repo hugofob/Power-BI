@@ -1,0 +1,473 @@
+table Medidas
+	lineageTag: 19c715cd-02ea-40d6-9d4d-ee4142bdfe4a
+
+	/// Pessoas ativas no fim do período: quem está na folha do último mês e não saiu nele.
+	measure 'Pessoas Ativas' =
+			VAR UltimoMes = MAX ( Calendario[Início do Mês] )
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( Folha ),
+			        Folha[Mês] = UltimoMes,
+			        Folha[Desligamento no Mês] = "Não"
+			    )
+		formatString: 0
+		displayFolder: Pessoas e turnover
+		lineageTag: 75df79be-1ddd-4549-b671-1f76bf52565c
+
+	/// Desligamentos no período.
+	measure Desligamentos = CALCULATE ( COUNTROWS ( Folha ), Folha[Desligamento no Mês] = "Sim" )
+		formatString: 0
+		displayFolder: Pessoas e turnover
+		lineageTag: fc207926-cf4b-44d6-821f-1a17b3dd5c4d
+
+	/// Desligamentos ÷ média de ativos no fim de cada mês, anualizado (x 12 ÷ meses do período).
+	measure Turnover =
+			VAR Meses = [Meses com Dados]
+			VAR Media = [Pessoas Ativas Média]
+			RETURN
+			    IF (
+			        Meses > 0 && Media > 0,
+			        DIVIDE ( [Desligamentos], Media ) * 12 / Meses
+			    )
+		formatString: 0.0%
+		displayFolder: Pessoas e turnover
+		lineageTag: d614f516-96c1-4b63-9bd6-5c5f5e043a19
+
+	/// Turnover do mesmo período do ano anterior. Vazio quando não há ano anterior na base.
+	measure 'Turnover Ano Anterior' =
+			VAR DatasAnoAnterior =
+			    SELECTCOLUMNS ( VALUES ( Calendario[Data] ), "Data", EDATE ( Calendario[Data], -12 ) )
+			RETURN
+			    IF (
+			        [Tem Período Anterior],
+			        CALCULATE ( [Turnover], REMOVEFILTERS ( Calendario ), TREATAS ( DatasAnoAnterior, Calendario[Data] ) )
+			    )
+		formatString: 0.0%
+		displayFolder: Pessoas e turnover
+		lineageTag: 5be19cdf-6e5d-4c18-b556-1f50f764c915
+
+	/// Meta da área. Para a empresa, média das metas ponderada pelas pessoas ativas de cada área.
+	measure 'Meta de Turnover' =
+			DIVIDE (
+			    SUMX ( Areas, Areas[Meta de Turnover] * [Pessoas Ativas] ),
+			    [Pessoas Ativas]
+			)
+		formatString: 0.0%
+		displayFolder: Pessoas e turnover
+		lineageTag: e5e76154-b726-49a2-9081-26bb29435dea
+
+	/// Meses do período em que há linhas na folha para o filtro atual.
+	measure 'Meses com Dados' = DISTINCTCOUNT ( Folha[Mês] )
+		formatString: 0
+		displayFolder: Pessoas e turnover\Apoio
+		lineageTag: a2195872-0089-4c05-97cd-8ff438e75852
+
+	/// Meses do calendário dentro do filtro de ano.
+	measure 'Meses no Período' = DISTINCTCOUNT ( Calendario[Início do Mês] )
+		formatString: 0
+		displayFolder: Pessoas e turnover\Apoio
+		lineageTag: 87f3a679-1462-46c3-82d0-dc16bdb6091d
+
+	/// Linhas da folha: uma por pessoa por mês trabalhado.
+	measure Pessoas-Mês = COUNTROWS ( Folha )
+		formatString: 0
+		displayFolder: Pessoas e turnover\Apoio
+		lineageTag: b06374c8-b658-4a25-a4f7-6b02edb0ea10
+
+	/// Pessoas ativas no fim de cada mês, somadas mês a mês.
+	measure 'Pessoas-Mês Ativas' = CALCULATE ( COUNTROWS ( Folha ), Folha[Desligamento no Mês] = "Não" )
+		formatString: 0
+		displayFolder: Pessoas e turnover\Apoio
+		lineageTag: 9abb89b9-739e-4191-b50f-c77172797524
+
+	/// Média de pessoas ativas no fim de cada mês.
+	measure 'Pessoas Ativas Média' = DIVIDE ( [Pessoas-Mês Ativas], [Meses com Dados] )
+		formatString: 0.0
+		displayFolder: Pessoas e turnover\Apoio
+		lineageTag: b7a6dad1-b02b-4ce2-be84-98f70c6c0485
+
+	/// Verdadeiro quando o ano anterior do período existe na base.
+	measure 'Tem Período Anterior' =
+			VAR PrimeiraData = MIN ( Calendario[Data] )
+			VAR PrimeiraDataCalendario = CALCULATE ( MIN ( Calendario[Data] ), REMOVEFILTERS ( Calendario ) )
+			RETURN
+			    NOT ISBLANK ( PrimeiraData ) && EDATE ( PrimeiraData, -12 ) >= PrimeiraDataCalendario
+		displayFolder: Pessoas e turnover\Apoio
+		lineageTag: 2851cd8d-7656-4b37-8ec1-2d87cc6f19bc
+
+	/// Cada hora extra vale salário base ÷ 220 + 50%.
+	measure 'Custo Hora Extra' = SUMX ( Folha, Folha[Horas Extras] * Folha[Salário Base] / 220 * 1.5 )
+		formatString: \R\$\ #,0
+		displayFolder: Hora extra
+		lineageTag: c903f714-1150-4044-aa77-a9126e6946da
+
+	/// Orçamento mensal da área x meses do período. Com cidade filtrada, só a parte proporcional às pessoas da área naquela cidade.
+	measure 'Orçamento Hora Extra' =
+			SUMX (
+			    Areas,
+			    Areas[Orçamento Mensal de Hora Extra] * [Meses no Período] * [Parcela do Orçamento]
+			)
+		formatString: \R\$\ #,0
+		displayFolder: Hora extra
+		lineageTag: b4a30547-4488-4cd2-8432-aa3af12f4701
+
+	/// Custo de hora extra em % do orçamento.
+	measure 'Hora Extra % do Orçamento' = DIVIDE ( [Custo Hora Extra], [Orçamento Hora Extra] )
+		formatString: 0.0%
+		displayFolder: Hora extra
+		lineageTag: d9028e71-47d4-4a33-9400-728bb5bfc45d
+
+	/// Mesmo percentual, só em granularidade mensal. Usar no mapa de calor.
+	measure 'Hora Extra % do Orçamento no Mês' =
+			IF (
+			    [Meses no Período] = 1,
+			    [Hora Extra % do Orçamento]
+			)
+		formatString: 0%
+		displayFolder: Hora extra
+		lineageTag: 5ac0406b-9b3b-400c-9231-2a6f1d25d9f1
+
+	/// Média de horas extras por pessoa por mês. Só assistente, analista e coordenador.
+	measure 'Horas Extras por Pessoa' =
+			CALCULATE (
+			    DIVIDE ( SUM ( Folha[Horas Extras] ), COUNTROWS ( Folha ) ),
+			    KEEPFILTERS ( Folha[Cargo] IN { "Assistente", "Analista", "Coordenador" } )
+			)
+		formatString: 0.0
+		displayFolder: Hora extra
+		lineageTag: b68f1130-3d20-4f32-8cd9-60d902559e2e
+
+	/// Parte das pessoas da área que está na cidade filtrada. Sem cidade filtrada, 100%.
+	measure 'Parcela do Orçamento' =
+			DIVIDE (
+			    [Pessoas-Mês Ativas],
+			    CALCULATE ( [Pessoas-Mês Ativas], REMOVEFILTERS ( Funcionarios ) )
+			)
+		formatString: 0.0%
+		displayFolder: Hora extra\Apoio
+		lineageTag: 2f1ea7d5-a159-4f62-af38-b0802d695385
+
+	/// Média de faltas por pessoa por mês.
+	measure 'Faltas por Pessoa' = DIVIDE ( SUM ( Folha[Faltas] ), [Pessoas-Mês] )
+		formatString: 0.00
+		displayFolder: Faltas e nota
+		lineageTag: ac2bc49b-5d99-4314-8cdd-2a5b17b694b9
+
+	/// Faltas por pessoa por mês no mesmo período do ano anterior.
+	measure 'Faltas por Pessoa Ano Anterior' =
+			VAR DatasAnoAnterior =
+			    SELECTCOLUMNS ( VALUES ( Calendario[Data] ), "Data", EDATE ( Calendario[Data], -12 ) )
+			RETURN
+			    IF (
+			        [Tem Período Anterior],
+			        CALCULATE ( [Faltas por Pessoa], REMOVEFILTERS ( Calendario ), TREATAS ( DatasAnoAnterior, Calendario[Data] ) )
+			    )
+		formatString: 0.00
+		displayFolder: Faltas e nota
+		lineageTag: 62b2c2ac-d6ad-45e9-84e7-222dc095e3a3
+
+	/// Nota média de quem está ativo no fim do período.
+	measure 'Nota Média de Desempenho' =
+			VAR UltimoMes = MAX ( Calendario[Início do Mês] )
+			VAR IDsAtivos =
+			    CALCULATETABLE (
+			        VALUES ( Folha[ID Funcionário] ),
+			        Folha[Mês] = UltimoMes,
+			        Folha[Desligamento no Mês] = "Não"
+			    )
+			RETURN
+			    CALCULATE ( AVERAGE ( Funcionarios[Nota de Desempenho] ), TREATAS ( IDsAtivos, Funcionarios[ID Funcionário] ) )
+		formatString: 0.0
+		displayFolder: Faltas e nota
+		lineageTag: a4dcd1c6-7cfe-4658-a727-dcc020f3e8ec
+
+	/// fora da meta: turnover > 120% da meta ou hora extra > 115% do orçamento. atenção: só passa da meta ou de 100%.
+	measure 'Situação da Área' =
+			VAR T = [Turnover]
+			VAR Meta = [Meta de Turnover]
+			VAR H = [Hora Extra % do Orçamento]
+			RETURN
+			    IF (
+			        ISBLANK ( T ) && ISBLANK ( H ),
+			        BLANK (),
+			        IF (
+			            T > Meta * 1.2 || H > 1.15,
+			            "fora da meta",
+			            IF ( T > Meta || H > 1, "atenção", "na meta" )
+			        )
+			    )
+		displayFolder: Situação das áreas
+		lineageTag: 2664738a-9979-4dd2-b20d-65e57cf26499
+
+	/// Áreas que têm gente no período.
+	measure 'Áreas com Pessoas' = COUNTROWS ( FILTER ( Areas, [Pessoas-Mês] > 0 ) ) + 0
+		formatString: 0
+		displayFolder: Situação das áreas
+		lineageTag: 94480254-8ae9-4fab-9fdc-6af9eed99663
+
+	/// Áreas com turnover acima da meta. Mostra 0 quando nenhuma.
+	measure 'Áreas Acima da Meta de Turnover' =
+			COUNTROWS (
+			    FILTER ( Areas, [Pessoas-Mês] > 0 && [Turnover] > [Meta de Turnover] )
+			) + 0
+		formatString: 0
+		displayFolder: Situação das áreas
+		lineageTag: b4593e44-8d77-43ea-943e-83116207ef55
+
+	/// Áreas que estouraram o orçamento de hora extra. Mostra 0 quando nenhuma.
+	measure 'Áreas Acima do Orçamento de Hora Extra' =
+			COUNTROWS (
+			    FILTER ( Areas, [Pessoas-Mês] > 0 && [Hora Extra % do Orçamento] > 1 )
+			) + 0
+		formatString: 0
+		displayFolder: Situação das áreas
+		lineageTag: bd8b1777-c65a-4c53-b7c5-3604146093ff
+
+	/// Faixa de quatro cartões do topo. Colocar no visual HTML Content.
+	measure 'HTML Cartões' =
+			VAR NAreas = [Áreas com Pessoas]
+			VAR NTurn = [Áreas Acima da Meta de Turnover]
+			VAR NHE = [Áreas Acima do Orçamento de Hora Extra]
+			VAR Turn = [Turnover]
+			VAR TurnAnt = [Turnover Ano Anterior]
+			VAR Meta = [Meta de Turnover]
+			VAR Faltas = [Faltas por Pessoa]
+			VAR FaltasAnt = [Faltas por Pessoa Ano Anterior]
+			VAR Anualizado = IF ( [Meses com Dados] <> 12, " · anualizado", "" )
+			VAR Rot =
+			    IF (
+			        MIN ( Calendario[Ano] ) = MAX ( Calendario[Ano] ),
+			        "vs " & FORMAT ( MIN ( Calendario[Ano] ) - 1, "0" ),
+			        "vs ano anterior"
+			    )
+			VAR Css = "<style>.r{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;container-type:size;font-family:'Segoe UI',system-ui,Arial,sans-serif;background:transparent;--mut:#94a3b8}.g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:12px;gap:1.1cqw;width:100%;height:100%}.c{position:relative;overflow:hidden;container-type:size;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03));box-shadow:0 8px 24px rgba(0,0,0,.35);animation:up .7s ease both}.c:nth-child(2){animation-delay:.12s}.c:nth-child(3){animation-delay:.24s}.c:nth-child(4){animation-delay:.36s}.c::before{content:'';position:absolute;right:-18%;top:-75%;width:85%;height:210%;background:radial-gradient(closest-side,var(--k),transparent);opacity:.85}.c::after{content:'';position:absolute;left:8%;right:8%;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--l),transparent);box-shadow:0 0 12px 1px var(--l)}.k1{--k:rgba(251,111,146,.6);--l:#fb6f92}.k2{--k:rgba(251,191,36,.55);--l:#fbbf24}.k3{--k:rgba(46,230,176,.55);--l:#2ee6b0}.k4{--k:rgba(60,200,245,.6);--l:#3cc8f5}.i{position:relative;z-index:1;height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;padding:10px 16px;padding:8cqh 6cqw}.n{font-size:12px;font-size:min(3.1cqw,9.5cqh);color:var(--mut);text-transform:uppercase;letter-spacing:.07em;font-weight:600;line-height:1.15}.v{color:#fff;font-weight:700;line-height:1;white-space:nowrap;font-size:40px;font-size:min(11cqw,31cqh)}.o{font-size:.42em;font-weight:500;color:var(--mut);letter-spacing:0}.b{align-self:flex-start;white-space:nowrap;border-radius:999px;border:1px solid;font-weight:600;line-height:1;font-size:13px;font-size:min(3.5cqw,10.5cqh);padding:.38em .9em}.bad{color:#ffa3bd;background:rgba(251,111,146,.15);border-color:rgba(251,111,146,.42)}.ok{color:#7af0cf;background:rgba(46,230,176,.14);border-color:rgba(46,230,176,.4)}.nt{color:#cbd5e1;background:rgba(148,163,184,.14);border-color:rgba(148,163,184,.32)}@container (max-aspect-ratio:3/2){.n{font-size:min(4.5cqw,8cqh);min-height:2.3em}.b{font-size:min(5.2cqw,8cqh)}.v{font-size:min(15cqw,24cqh)}}@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}</style>"
+			VAR Badge1 = IF ( NTurn > 0, "<div class='b bad'>atenção</div>", "<div class='b ok'>ok</div>" )
+			VAR Badge2 = IF ( NHE > 0, "<div class='b bad'>atenção</div>", "<div class='b ok'>ok</div>" )
+			VAR DTurn = Turn - TurnAnt
+			VAR Badge3 =
+			    IF (
+			        ISBLANK ( Turn ) || ISBLANK ( TurnAnt ),
+			        "<div class='b nt'>sem comparação</div>",
+			        IF (
+			            ABS ( DTurn ) < 0.005,
+			            "<div class='b nt'>estável " & Rot & "</div>",
+			            IF (
+			                DTurn > 0,
+			                "<div class='b bad'>▲ " & FORMAT ( DTurn * 100, "0.0" ) & " p.p. " & Rot & "</div>",
+			                "<div class='b ok'>▼ " & FORMAT ( -DTurn * 100, "0.0" ) & " p.p. " & Rot & "</div>"
+			            )
+			        )
+			    )
+			VAR RelFaltas = DIVIDE ( Faltas - FaltasAnt, FaltasAnt )
+			VAR Badge4 =
+			    IF (
+			        ISBLANK ( Faltas ) || ISBLANK ( FaltasAnt ),
+			        "<div class='b nt'>sem comparação</div>",
+			        IF (
+			            ABS ( RelFaltas ) < 0.05,
+			            "<div class='b nt'>estável " & Rot & "</div>",
+			            IF (
+			                RelFaltas > 0,
+			                "<div class='b bad'>▲ " & FORMAT ( Faltas - FaltasAnt, "0.00" ) & " " & Rot & "</div>",
+			                "<div class='b ok'>▼ " & FORMAT ( FaltasAnt - Faltas, "0.00" ) & " " & Rot & "</div>"
+			            )
+			        )
+			    )
+			VAR ValTurn = IF ( ISBLANK ( Turn ), "–", FORMAT ( Turn, "0.0%" ) )
+			VAR ValMeta = IF ( ISBLANK ( Meta ), "", "<span class='o'> meta " & FORMAT ( Meta, "0.0%" ) & "</span>" )
+			VAR ValFaltas = IF ( ISBLANK ( Faltas ), "–", FORMAT ( Faltas, "0.00" ) )
+			VAR Card1 = "<div class='c k1'><div class='i'><div class='n'>Áreas fora da meta de turnover</div><div class='v'>" & FORMAT ( NTurn, "0" ) & "<span class='o'> de " & FORMAT ( NAreas, "0" ) & "</span></div>" & Badge1 & "</div></div>"
+			VAR Card2 = "<div class='c k2'><div class='i'><div class='n'>Áreas acima do orçamento de hora extra</div><div class='v'>" & FORMAT ( NHE, "0" ) & "<span class='o'> de " & FORMAT ( NAreas, "0" ) & "</span></div>" & Badge2 & "</div></div>"
+			VAR Card3 = "<div class='c k3'><div class='i'><div class='n'>Turnover da empresa" & Anualizado & "</div><div class='v'>" & ValTurn & ValMeta & "</div>" & Badge3 & "</div></div>"
+			VAR Card4 = "<div class='c k4'><div class='i'><div class='n'>Faltas por pessoa por mês</div><div class='v'>" & ValFaltas & "<span class='o'> /mês</span></div>" & Badge4 & "</div></div>"
+			RETURN
+			    "<div class='r'>" & Css & "<div class='g'>" & Card1 & Card2 & Card3 & Card4 & "</div></div>"
+		displayFolder: Visuais HTML
+		lineageTag: 3974f66c-7dd0-4be2-952b-4c5ba3e3b580
+
+	/// Período filtrado em texto, como: jan a set de 2026 ou ano de 2025.
+	measure 'Texto do Período' =
+			VAR P = MIN ( Calendario[Início do Mês] )
+			VAR U = MAX ( Calendario[Início do Mês] )
+			VAR NomeP = SWITCH ( MONTH ( P ), 1, "jan", 2, "fev", 3, "mar", 4, "abr", 5, "mai", 6, "jun", 7, "jul", 8, "ago", 9, "set", 10, "out", 11, "nov", "dez" )
+			VAR NomeU = SWITCH ( MONTH ( U ), 1, "jan", 2, "fev", 3, "mar", 4, "abr", 5, "mai", 6, "jun", 7, "jul", 8, "ago", 9, "set", 10, "out", 11, "nov", "dez" )
+			VAR AnoP = FORMAT ( YEAR ( P ), "0" )
+			VAR AnoU = FORMAT ( YEAR ( U ), "0" )
+			RETURN
+			    IF (
+			        ISBLANK ( P ),
+			        "",
+			        IF (
+			            YEAR ( P ) = YEAR ( U ),
+			            IF (
+			                MONTH ( P ) = 1 && MONTH ( U ) = 12,
+			                "ano de " & AnoP,
+			                IF ( P = U, NomeP & " de " & AnoP, NomeP & " a " & NomeU & " de " & AnoP )
+			            ),
+			            NomeP & "/" & RIGHT ( AnoP, 2 ) & " a " & NomeU & "/" & RIGHT ( AnoU, 2 )
+			        )
+			    )
+		displayFolder: Visuais HTML\Apoio
+		lineageTag: 705df95c-5b43-4ce8-886a-1a5e60f8d0ca
+
+	/// Linha de pessoas ativas mês a mês, para a área atual, em HTML.
+	measure 'Sparkline Pessoas' =
+			VAR PrimeiroMes = MIN ( Calendario[Início do Mês] )
+			VAR UltimoMes = MAX ( Calendario[Início do Mês] )
+			VAR Span = MAX ( DATEDIFF ( PrimeiroMes, UltimoMes, MONTH ), 1 )
+			VAR Serie =
+			    FILTER (
+			        ADDCOLUMNS ( VALUES ( Calendario[Início do Mês] ), "@V", [Pessoas Ativas] ),
+			        NOT ISBLANK ( [@V] )
+			    )
+			VAR Vmin = MINX ( Serie, [@V] )
+			VAR Vmax = MAXX ( Serie, [@V] )
+			VAR Pontos =
+			    ADDCOLUMNS (
+			        Serie,
+			        "@X", DIVIDE ( DATEDIFF ( PrimeiroMes, Calendario[Início do Mês], MONTH ), Span ) * 100,
+			        "@Y", IF ( Vmax = Vmin, 50, 90 - DIVIDE ( [@V] - Vmin, Vmax - Vmin ) * 80 )
+			    )
+			VAR XIni = MINX ( Pontos, [@X] )
+			VAR XFim = MAXX ( Pontos, [@X] )
+			VAR Preenchimento =
+			    SUBSTITUTE ( FORMAT ( XIni, "0.0" ), ",", "." ) & "% 100%,"
+			        & CONCATENATEX ( Pontos, SUBSTITUTE ( FORMAT ( [@X], "0.0" ), ",", "." ) & "% " & SUBSTITUTE ( FORMAT ( [@Y], "0.0" ), ",", "." ) & "%", ",", Calendario[Início do Mês], ASC )
+			        & "," & SUBSTITUTE ( FORMAT ( XFim, "0.0" ), ",", "." ) & "% 100%"
+			VAR Cima = CONCATENATEX ( Pontos, SUBSTITUTE ( FORMAT ( [@X], "0.0" ), ",", "." ) & "% " & SUBSTITUTE ( FORMAT ( [@Y] - 5, "0.0" ), ",", "." ) & "%", ",", Calendario[Início do Mês], ASC )
+			VAR Baixo = CONCATENATEX ( Pontos, SUBSTITUTE ( FORMAT ( [@X], "0.0" ), ",", "." ) & "% " & SUBSTITUTE ( FORMAT ( [@Y] + 5, "0.0" ), ",", "." ) & "%", ",", Calendario[Início do Mês], DESC )
+			RETURN
+			    IF (
+			        COUNTROWS ( Serie ) = 0,
+			        "",
+			        "<div class='sp'><div class='sa' style='clip-path:polygon(" & Preenchimento & ")'></div><div class='sl' style='clip-path:polygon(" & Cima & "," & Baixo & ")'></div></div>"
+			    )
+		displayFolder: Visuais HTML\Apoio
+		lineageTag: e48b82aa-0f6e-4771-891d-63fbfac04ea7
+
+	/// Placar das áreas. Colocar no visual HTML Content.
+	measure 'HTML Placar' =
+			VAR Tab =
+			    ADDCOLUMNS (
+			        FILTER ( Areas, [Pessoas-Mês] > 0 ),
+			        "@Pessoas", [Pessoas Ativas],
+			        "@Turn", [Turnover],
+			        "@Meta", [Meta de Turnover],
+			        "@HE", [Hora Extra % do Orçamento],
+			        "@HEPP", [Horas Extras por Pessoa],
+			        "@Faltas", [Faltas por Pessoa],
+			        "@Nota", [Nota Média de Desempenho],
+			        "@Sit", [Situação da Área],
+			        "@Spark", [Sparkline Pessoas]
+			    )
+			VAR NAreas = COUNTROWS ( Tab )
+			VAR EscT = MAXX ( Tab, MAX ( [@Turn], [@Meta] ) ) * 1.12
+			VAR EscH = MAXX ( Tab, MAX ( [@HE], 1 ) ) * 1.12
+			VAR Css = "<style>.r{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;container-type:size;font-family:'Segoe UI',system-ui,Arial,sans-serif;background:transparent;--mut:#94a3b8}.p{position:relative;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;padding:14px 22px;padding:3cqh 2cqw;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03));box-shadow:0 8px 24px rgba(0,0,0,.35);color:#fff;overflow:hidden;animation:up .7s ease both;--k:rgba(60,200,245,.6)}.kh{--k:rgba(46,230,176,.55)}.p::before{content:'';position:absolute;right:-5%;top:-50%;width:40%;height:120%;background:radial-gradient(closest-side,var(--k),transparent);opacity:.75;pointer-events:none}.p>*{position:relative;z-index:1}.h{display:flex;justify-content:space-between;align-items:baseline;gap:1em;flex:none}.ti{font-size:.8em;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;font-weight:600;white-space:nowrap}.lg{font-size:.72em;color:var(--mut);white-space:nowrap}.tk{display:inline-block;width:2px;height:.9em;background:#fff;vertical-align:-.12em;margin-right:.45em;border-radius:1px;box-shadow:0 0 .5em rgba(255,255,255,.85)}@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}.th,.tr{display:grid;grid-template-columns:1.5fr 1.25fr 2.1fr 2.1fr .9fr .8fr .7fr 1.1fr;column-gap:1.4em;align-items:center}.th{flex:none;margin-top:.7em;padding-bottom:.55em;font-size:.64em;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:600}.th>div:nth-child(n+5):nth-child(-n+7){text-align:center}.tb{flex:1;min-height:0;display:flex;flex-direction:column}.tr{flex:1;min-height:0;border-top:1px solid rgba(255,255,255,.09);animation:up .6s ease both}.tr>div{min-width:0}.tr:nth-child(1){animation-delay:.1s}.tr:nth-child(2){animation-delay:.2s}.tr:nth-child(3){animation-delay:.3s}.tr:nth-child(4){animation-delay:.4s}.tr:nth-child(5){animation-delay:.5s}.tr:nth-child(6){animation-delay:.6s}.tr:nth-child(7){animation-delay:.7s}.tr:nth-child(8){animation-delay:.8s}.an{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dr{font-size:.72em;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.15em}.cp{display:flex;align-items:center}.pn{font-weight:700;font-size:1.15em;min-width:2.1em}.sp{position:relative;width:5.2em;height:1.9em;flex:none;margin-left:.6em;filter:drop-shadow(0 0 4px rgba(46,230,176,.75))}.sa,.sl{position:absolute;top:0;left:0;right:0;bottom:0}.sa{background:linear-gradient(180deg,rgba(46,230,176,.4),rgba(46,230,176,0))}.sl{background:#5ff2c8}.cb{display:flex;align-items:center;gap:.8em}.bar{position:relative;flex:1 1 auto;height:.5em;border-radius:999px;background:rgba(255,255,255,.09)}.f{position:absolute;left:0;top:0;bottom:0;border-radius:999px;transform-origin:left;animation:grow 1s .3s ease both}.fo{background:linear-gradient(90deg,rgba(46,230,176,.2),#2ee6b0);box-shadow:0 0 .7em rgba(46,230,176,.6)}.fh{background:linear-gradient(90deg,rgba(251,191,36,.35),#fbbf24 45%,#fb6f92);box-shadow:0 0 .7em rgba(251,111,146,.55)}.m{position:absolute;top:-.3em;bottom:-.3em;width:2px;margin-left:-1px;background:#fff;opacity:.95;border-radius:1px;box-shadow:0 0 .55em rgba(255,255,255,.85)}.pc{flex:none;width:3.5em;text-align:right;font-weight:600}.hot{color:#ff8fb0;text-shadow:0 0 .8em rgba(251,111,146,.7)}.cn{text-align:center;font-weight:500}.s{display:inline-block;padding:.3em .85em;border-radius:999px;border:1px solid;font-size:.8em;font-weight:600;white-space:nowrap;line-height:1.1}.sb{color:#ffa3bd;background:rgba(251,111,146,.15);border-color:rgba(251,111,146,.42)}.sw{color:#fcd34d;background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.4)}.sg{color:#7af0cf;background:rgba(46,230,176,.14);border-color:rgba(46,230,176,.4)}@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}</style>"
+			VAR Periodo = [Texto do Período]
+			VAR Cabecalho = "<div class='th'><div>Área</div><div>Pessoas</div><div>Turnover × meta</div><div>Hora extra × orçamento</div><div>Horas extras / pessoa</div><div>Faltas / pessoa</div><div>Nota média</div><div>Situação</div></div>"
+			VAR Linhas =
+			    CONCATENATEX (
+			        Tab,
+			        VAR T = COALESCE ( [@Turn], 0 )
+			        VAR M = COALESCE ( [@Meta], 0 )
+			        VAR H = COALESCE ( [@HE], 0 )
+			        VAR WT = MIN ( 100, DIVIDE ( T, EscT ) * 100 )
+			        VAR PT = DIVIDE ( M, EscT ) * 100
+			        VAR WH = MIN ( 100, DIVIDE ( H, EscH ) * 100 )
+			        VAR PH = DIVIDE ( 1, EscH ) * 100
+			        VAR ClsS = SWITCH ( [@Sit], "fora da meta", "sb", "atenção", "sw", "sg" )
+			        RETURN
+			            "<div class='tr'><div class='ca'><div class='an'>" & Areas[Área] & "</div><div class='dr'>" & Areas[Diretoria] & "</div></div>"
+			                & "<div class='cp'><span class='pn'>" & FORMAT ( [@Pessoas], "0" ) & "</span>" & [@Spark] & "</div>"
+			                & "<div class='cb'><div class='bar'><div class='f " & IF ( T > M, "fh", "fo" ) & "' style='width:" & SUBSTITUTE ( FORMAT ( WT, "0.0" ), ",", "." ) & "%'></div><div class='m' style='left:" & SUBSTITUTE ( FORMAT ( PT, "0.0" ), ",", "." ) & "%'></div></div><span class='pc" & IF ( T > M * 1.2, " hot", "" ) & "'>" & FORMAT ( T, "0.0%" ) & "</span></div>"
+			                & "<div class='cb'><div class='bar'><div class='f " & IF ( H > 1, "fh", "fo" ) & "' style='width:" & SUBSTITUTE ( FORMAT ( WH, "0.0" ), ",", "." ) & "%'></div><div class='m' style='left:" & SUBSTITUTE ( FORMAT ( PH, "0.0" ), ",", "." ) & "%'></div></div><span class='pc" & IF ( H > 1.15, " hot", "" ) & "'>" & FORMAT ( H, "0%" ) & "</span></div>"
+			                & "<div class='cn'>" & FORMAT ( [@HEPP], "0" ) & "h</div><div class='cn'>" & FORMAT ( [@Faltas], "0.00" ) & "</div><div class='cn'>" & FORMAT ( [@Nota], "0.0" ) & "</div>"
+			                & "<div class='cs'><span class='s " & ClsS & "'>" & [@Sit] & "</span></div></div>",
+			        "",
+			        [@Pessoas], DESC,
+			        Areas[Área], ASC
+			    )
+			VAR Tamanho = "font-size:14px;font-size:min(1.05cqw,calc(100cqh/(" & SUBSTITUTE ( FORMAT ( NAreas + 3.4, "0.0" ), ",", "." ) & ")*.34))"
+			RETURN
+			    IF (
+			        NAreas = 0,
+			        "<div class='r'>" & Css & "<div class='p' style='" & Tamanho & "'><div class='ti'>Placar das áreas · sem dados para o filtro</div></div></div>",
+			        "<div class='r'>" & Css & "<div class='p' style='" & Tamanho & "'><div class='h'><div class='ti'>Placar das áreas · " & Periodo & "</div><div class='lg'><span class='tk'></span>o tracinho nas barras é a meta ou o orçamento da área</div></div>"
+			            & Cabecalho & "<div class='tb'>" & Linhas & "</div></div></div>"
+			    )
+		displayFolder: Visuais HTML
+		lineageTag: 89579154-1275-4712-a82c-4c759f6bd4e9
+
+	/// Mapa de calor da hora extra em % do orçamento, mês a mês. Colocar no visual HTML Content.
+	measure 'HTML Calor' =
+			VAR Meses = VALUES ( Calendario[Início do Mês] )
+			VAR NC = COUNTROWS ( Meses )
+			VAR AreasTab = FILTER ( Areas, [Pessoas-Mês] > 0 )
+			VAR NA = COUNTROWS ( AreasTab )
+			VAR Css = "<style>.r{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;container-type:size;font-family:'Segoe UI',system-ui,Arial,sans-serif;background:transparent;--mut:#94a3b8}.p{position:relative;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;padding:14px 22px;padding:3cqh 2cqw;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03));box-shadow:0 8px 24px rgba(0,0,0,.35);color:#fff;overflow:hidden;animation:up .7s ease both;--k:rgba(60,200,245,.6)}.kh{--k:rgba(46,230,176,.55)}.p::before{content:'';position:absolute;right:-5%;top:-50%;width:40%;height:120%;background:radial-gradient(closest-side,var(--k),transparent);opacity:.75;pointer-events:none}.p>*{position:relative;z-index:1}.h{display:flex;justify-content:space-between;align-items:baseline;gap:1em;flex:none}.ti{font-size:.8em;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;font-weight:600;white-space:nowrap}.lg{font-size:.72em;color:var(--mut);white-space:nowrap}.tk{display:inline-block;width:2px;height:.9em;background:#fff;vertical-align:-.12em;margin-right:.45em;border-radius:1px;box-shadow:0 0 .5em rgba(255,255,255,.85)}@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}.hm{flex:1;min-height:0;display:grid;gap:.45em;margin-top:.8em;animation:up .8s ease both}.ch{display:flex;align-items:flex-end;justify-content:center;min-width:0;font-size:.62em;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;font-weight:600;white-space:nowrap}.rl{display:flex;align-items:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.q{display:flex;align-items:center;justify-content:center;min-width:0;border-radius:.55em;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035);color:#dbe4ee;font-weight:600;font-size:.88em;white-space:nowrap}.hg{background:rgba(46,230,176,.1)}.ha{background:rgba(251,191,36,.16)}.hp{border-color:rgba(251,111,146,.32);color:#fff}.hx{border-color:rgba(251,111,146,.85);color:#fff;box-shadow:0 0 .9em rgba(251,111,146,.5),inset 0 0 .6em rgba(251,111,146,.25)}.nv{color:#64748b;background:rgba(255,255,255,.02)}</style>"
+			VAR Limite = DIVIDE ( 78, NC ) / IF ( NC > 13, 2.2, 2.8 )
+			VAR Tamanho = "font-size:14px;font-size:min(1.05cqw,calc(100cqh/(" & SUBSTITUTE ( FORMAT ( NA + 3.4, "0.0" ), ",", "." ) & ")*.34)," & SUBSTITUTE ( FORMAT ( Limite, "0.00" ), ",", "." ) & "cqw)"
+			VAR Cabecalho =
+			    "<div class='ch'></div>"
+			        & CONCATENATEX (
+			            Meses,
+			            "<div class='ch'>"
+			                & IF (
+			                    NC > 24 && MONTH ( Calendario[Início do Mês] ) <> 1,
+			                    "",
+			                    CALCULATE ( SELECTEDVALUE ( Calendario[Mês e Ano] ) )
+			                )
+			                & "</div>",
+			            "",
+			            Calendario[Início do Mês], ASC
+			        )
+			VAR Linhas =
+			    CONCATENATEX (
+			        AreasTab,
+			        "<div class='rl'>" & Areas[Área] & "</div>"
+			            & CONCATENATEX (
+			                Meses,
+			                VAR V = [Hora Extra % do Orçamento no Mês]
+			                VAR Cls =
+			                    IF ( ISBLANK ( V ), "q nv", IF ( V > 1.2, "q hx", IF ( V > 1, "q hp", IF ( V >= 0.9, "q ha", "q hg" ) ) ) )
+			                VAR Alfa = 0.12 + MIN ( DIVIDE ( V - 1, 0.8 ), 1 ) * 0.3
+			                VAR Texto =
+			                    IF ( ISBLANK ( V ), "–", IF ( NC > 13, FORMAT ( V * 100, "0" ), FORMAT ( V, "0%" ) ) )
+			                RETURN
+			                    "<div class='" & Cls & "'"
+			                        & IF ( V > 1, " style='background:rgba(251,111,146," & SUBSTITUTE ( FORMAT ( Alfa, "0.00" ), ",", "." ) & ")'", "" )
+			                        & ">" & Texto & "</div>",
+			                "",
+			                Calendario[Início do Mês], ASC
+			            ),
+			        "",
+			        [Pessoas Ativas], DESC,
+			        Areas[Área], ASC
+			    )
+			VAR Grade = "grid-template-columns:11em repeat(" & FORMAT ( NC, "0" ) & ",minmax(0,1fr));grid-template-rows:auto repeat(" & FORMAT ( NA, "0" ) & ",minmax(0,1fr))"
+			RETURN
+			    IF (
+			        NA = 0,
+			        "<div class='r'>" & Css & "<div class='p kh' style='" & Tamanho & "'><div class='ti'>Hora extra em % do orçamento, mês a mês · sem dados para o filtro</div></div></div>",
+			        "<div class='r'>" & Css & "<div class='p kh' style='" & Tamanho & "'><div class='h'><div class='ti'>Hora extra em % do orçamento, mês a mês</div><div class='lg'>acima de 100% estourou o orçamento</div></div>"
+			            & "<div class='hm' style='" & Grade & "'>" & Cabecalho & Linhas & "</div></div></div>"
+			    )
+		displayFolder: Visuais HTML
+		lineageTag: 388cce2d-9c36-4996-8950-b738ce427909
+
+	column Coluna
+		dataType: string
+		isHidden
+		lineageTag: 97018706-4c3b-4840-8664-e08f5a0a31cd
+		summarizeBy: none
+		sourceColumn: Coluna
+
+	partition Medidas = m
+		mode: import
+		source =
+				let
+				    Fonte = #table(type table [Coluna = text], {})
+				in
+				    Fonte
+

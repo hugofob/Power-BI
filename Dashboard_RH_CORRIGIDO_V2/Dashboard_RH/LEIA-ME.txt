@@ -1,0 +1,19 @@
+DASHBOARD RH - COMO ABRIR
+
+1. Extraia o ZIP e deixe a pasta Dashboard_RH direto no disco C:
+   O caminho final da planilha precisa ser: C:\Dashboard_RH\dados\BaseRH.xlsx
+2. Abra o Power BI Desktop (versao atual) e use Arquivo > Abrir > C:\Dashboard_RH\Dashboard_RH.pbip
+3. Se o Power BI pedir, instale o visual "HTML Content" (AppSource). Os quadros do dashboard dependem dele.
+4. Clique em Atualizar para carregar a planilha.
+
+SE A PLANILHA ESTIVER EM OUTRA PASTA
+Inicio > Transformar dados > Gerenciar parametros > CaminhoArquivo
+Cole o caminho completo do BaseRH.xlsx e clique em Fechar e Aplicar.
+
+SE O POWER BI NAO RECONHECER O .PBIP
+Arquivo > Opcoes e configuracoes > Opcoes > Recursos de visualizacao
+Ative o suporte a Projetos do Power BI (.pbip) e reinicie.
+
+CORRECOES DESTA VERSAO
+- Incluido o tema base que o relatorio exigia e que nao estava no pacote.
+- Caminho da planilha ajustado para C:\Dashboard_RH\dados\BaseRH.xlsx.

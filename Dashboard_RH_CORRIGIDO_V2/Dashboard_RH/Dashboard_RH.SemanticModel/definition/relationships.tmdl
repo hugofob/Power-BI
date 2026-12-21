@@ -1,0 +1,32 @@
+relationship 400dca45-b1cb-4de1-868c-0dc1ae64132f
+	fromColumn: Folha.Mês
+	toColumn: Calendario.Data
+
+relationship f17c46da-23b5-47ea-9a98-c1d285840caa
+	fromColumn: Folha.'ID Funcionário'
+	toColumn: Funcionarios.'ID Funcionário'
+
+relationship 352ef2fe-9d86-44ca-9e2b-035636c8da23
+	fromColumn: Folha.Área
+	toColumn: Areas.Área
+
+relationship 1c39dd3c-6396-4e6e-a106-bc32ca518993
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Funcionarios.'Data de Nascimento'
+	toColumn: LocalDateTable_900f2e63-4be8-4fb2-83b5-9a05623c0d9a.Date
+
+relationship f6fe94dd-e1d4-4c53-89f7-fb3916262206
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Funcionarios.'Data da Última Promoção'
+	toColumn: LocalDateTable_ba207b50-f74c-479f-b5fc-340d9e0c6d6b.Date
+
+relationship 17ce4246-6c9e-4501-857b-738ead10ef12
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Funcionarios.'Data de Admissão'
+	toColumn: LocalDateTable_c6088895-936e-4d56-8bae-8464c709c6dc.Date
+
+relationship b71721ca-0929-4779-ac69-34cf5d37aba7
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Funcionarios.'Data de Desligamento'
+	toColumn: LocalDateTable_19e88134-1a4e-4294-9e11-6c17a4fdb8f9.Date
+

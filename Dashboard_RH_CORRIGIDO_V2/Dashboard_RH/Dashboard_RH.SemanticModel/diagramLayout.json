@@ -1,0 +1,87 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 699.31705448654861,
+            "y": 208.27764702389447
+          },
+          "nodeIndex": "Medidas",
+          "nodeLineageTag": "19c715cd-02ea-40d6-9d4d-ee4142bdfe4a",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 4.7811730014498153
+          },
+          "nodeIndex": "Areas",
+          "nodeLineageTag": "30d935ce-602b-44fd-81a8-aca305abf182",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 465.3170544865485,
+            "y": -50
+          },
+          "nodeIndex": "Calendario",
+          "nodeLineageTag": "2ca5180e-36ab-4cb8-b8f3-e82426e12aeb",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 178.32118639136414,
+            "y": 232.82197554722677
+          },
+          "nodeIndex": "Folha",
+          "nodeLineageTag": "1bf86c1d-9e68-4d6f-8270-a6177e4b0735",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 463.94885321852462,
+            "y": 366.555294047789
+          },
+          "nodeIndex": "Funcionarios",
+          "nodeLineageTag": "d84844e3-6966-4480-be77-4ab735181c80",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Todas as tabelas",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Todas as tabelas",
+  "defaultDiagram": "Todas as tabelas"
+}
